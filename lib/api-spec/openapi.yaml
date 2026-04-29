@@ -1,0 +1,680 @@
+openapi: 3.1.0
+info:
+  # Do not change the title, if the title changes, the import paths will be broken
+  title: Api
+  version: 0.1.0
+  description: AI Nutrition Tracker API
+servers:
+  - url: /api
+    description: Base API path
+tags:
+  - name: health
+  - name: auth
+  - name: profile
+  - name: meals
+  - name: foods
+  - name: nutrition
+  - name: ai
+paths:
+  /healthz:
+    get:
+      operationId: healthCheck
+      tags: [health]
+      summary: Health check
+      responses:
+        "200":
+          description: Healthy
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HealthStatus"
+
+  /auth/register:
+    post:
+      operationId: register
+      tags: [auth]
+      summary: Create a new account
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RegisterBody"
+      responses:
+        "201":
+          description: Registered
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthResponse"
+
+  /auth/login:
+    post:
+      operationId: login
+      tags: [auth]
+      summary: Sign in
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LoginBody"
+      responses:
+        "200":
+          description: Signed in
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthResponse"
+
+  /auth/me:
+    get:
+      operationId: getCurrentUser
+      tags: [auth]
+      summary: Get current user
+      responses:
+        "200":
+          description: Current user
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/User"
+
+  /profile:
+    patch:
+      operationId: updateProfile
+      tags: [profile]
+      summary: Update profile and goals
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateProfileBody"
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/User"
+
+  /meals:
+    get:
+      operationId: listMeals
+      tags: [meals]
+      summary: List meals (optionally by date)
+      parameters:
+        - in: query
+          name: date
+          schema:
+            type: string
+          description: ISO date YYYY-MM-DD. Defaults to today.
+        - in: query
+          name: limit
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Meals
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Meal"
+    post:
+      operationId: addMeal
+      tags: [meals]
+      summary: Log a meal
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AddMealBody"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Meal"
+  /meals/{id}:
+    delete:
+      operationId: deleteMeal
+      tags: [meals]
+      summary: Delete a meal
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+
+  /foods/search:
+    get:
+      operationId: searchFoods
+      tags: [foods]
+      summary: Search the food database
+      parameters:
+        - in: query
+          name: q
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Foods
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Food"
+
+  /nutrition/today:
+    get:
+      operationId: getTodayNutrition
+      tags: [nutrition]
+      summary: Daily nutrition summary
+      responses:
+        "200":
+          description: Summary
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DailySummary"
+
+  /nutrition/week:
+    get:
+      operationId: getWeeklyNutrition
+      tags: [nutrition]
+      summary: 7-day nutrition history
+      responses:
+        "200":
+          description: Weekly history
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/DayTotals"
+
+  /ai/predict-tdee:
+    post:
+      operationId: predictTdee
+      tags: [ai]
+      summary: Linear regression prediction of daily calorie needs
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TdeeInput"
+      responses:
+        "200":
+          description: Prediction
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TdeePrediction"
+
+  /ai/recommendations:
+    get:
+      operationId: getRecommendations
+      tags: [ai]
+      summary: Smart food recommendations
+      responses:
+        "200":
+          description: Recommendations
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RecommendationResult"
+
+  /ai/patterns:
+    get:
+      operationId: getMealPatterns
+      tags: [ai]
+      summary: Eating-pattern analysis
+      responses:
+        "200":
+          description: Patterns
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PatternResult"
+
+  /ai/parse-meal:
+    post:
+      operationId: parseMeal
+      tags: [ai]
+      summary: Parse natural-language meal text into structured items
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ParseMealBody"
+      responses:
+        "200":
+          description: Parsed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ParseMealResult"
+
+  /ai/model-info:
+    get:
+      operationId: getModelInfo
+      tags: [ai]
+      summary: Inspect trained linear-regression weights and training data
+      responses:
+        "200":
+          description: Model info
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ModelInfo"
+
+components:
+  schemas:
+    HealthStatus:
+      type: object
+      properties:
+        status:
+          type: string
+      required: [status]
+
+    RegisterBody:
+      type: object
+      required: [email, password, name]
+      properties:
+        email:
+          type: string
+        password:
+          type: string
+        name:
+          type: string
+
+    LoginBody:
+      type: object
+      required: [email, password]
+      properties:
+        email:
+          type: string
+        password:
+          type: string
+
+    AuthResponse:
+      type: object
+      required: [token, user]
+      properties:
+        token:
+          type: string
+        user:
+          $ref: "#/components/schemas/User"
+
+    User:
+      type: object
+      required: [id, email, name]
+      properties:
+        id:
+          type: integer
+        email:
+          type: string
+        name:
+          type: string
+        age:
+          type: ["integer", "null"]
+        weightKg:
+          type: ["number", "null"]
+        heightCm:
+          type: ["number", "null"]
+        gender:
+          type: ["string", "null"]
+        activityLevel:
+          type: ["string", "null"]
+        goal:
+          type: ["string", "null"]
+        targetCalories:
+          type: ["number", "null"]
+
+    UpdateProfileBody:
+      type: object
+      properties:
+        name:
+          type: string
+        age:
+          type: integer
+        weightKg:
+          type: number
+        heightCm:
+          type: number
+        gender:
+          type: string
+        activityLevel:
+          type: string
+        goal:
+          type: string
+
+    Food:
+      type: object
+      required: [name, caloriesPer100g, proteinPer100g, carbsPer100g, fatPer100g, defaultServingG]
+      properties:
+        name:
+          type: string
+        caloriesPer100g:
+          type: number
+        proteinPer100g:
+          type: number
+        carbsPer100g:
+          type: number
+        fatPer100g:
+          type: number
+        defaultServingG:
+          type: number
+        category:
+          type: string
+
+    AddMealBody:
+      type: object
+      required: [foodName, quantityG]
+      properties:
+        foodName:
+          type: string
+        quantityG:
+          type: number
+        mealType:
+          type: string
+          description: "breakfast | lunch | dinner | snack"
+
+    Meal:
+      type: object
+      required: [id, foodName, quantityG, calories, protein, carbs, fat, mealType, eatenAt]
+      properties:
+        id:
+          type: integer
+        foodName:
+          type: string
+        quantityG:
+          type: number
+        calories:
+          type: number
+        protein:
+          type: number
+        carbs:
+          type: number
+        fat:
+          type: number
+        mealType:
+          type: string
+        eatenAt:
+          type: string
+          format: date-time
+
+    DailySummary:
+      type: object
+      required: [date, calories, protein, carbs, fat, targetCalories, remainingCalories, mealCount, byMealType]
+      properties:
+        date:
+          type: string
+        calories:
+          type: number
+        protein:
+          type: number
+        carbs:
+          type: number
+        fat:
+          type: number
+        targetCalories:
+          type: number
+        remainingCalories:
+          type: number
+        mealCount:
+          type: integer
+        byMealType:
+          type: array
+          items:
+            $ref: "#/components/schemas/MealTypeBucket"
+
+    MealTypeBucket:
+      type: object
+      required: [mealType, calories, count]
+      properties:
+        mealType:
+          type: string
+        calories:
+          type: number
+        count:
+          type: integer
+
+    DayTotals:
+      type: object
+      required: [date, calories, protein, carbs, fat]
+      properties:
+        date:
+          type: string
+        calories:
+          type: number
+        protein:
+          type: number
+        carbs:
+          type: number
+        fat:
+          type: number
+
+    TdeeInput:
+      type: object
+      required: [age, weightKg, heightCm, gender, activityLevel]
+      properties:
+        age:
+          type: integer
+        weightKg:
+          type: number
+        heightCm:
+          type: number
+        gender:
+          type: string
+        activityLevel:
+          type: string
+
+    TdeePrediction:
+      type: object
+      required: [predictedTdee, bmr, weights, breakdown]
+      properties:
+        predictedTdee:
+          type: number
+        bmr:
+          type: number
+        weights:
+          type: object
+          required: [weight, height, age, bias, activityFactor]
+          properties:
+            weight:
+              type: number
+            height:
+              type: number
+            age:
+              type: number
+            bias:
+              type: number
+            activityFactor:
+              type: number
+        breakdown:
+          type: array
+          items:
+            $ref: "#/components/schemas/TdeeContribution"
+
+    TdeeContribution:
+      type: object
+      required: [feature, value, weight, contribution]
+      properties:
+        feature:
+          type: string
+        value:
+          type: number
+        weight:
+          type: number
+        contribution:
+          type: number
+
+    RecommendationResult:
+      type: object
+      required: [reason, remainingCalories, items]
+      properties:
+        reason:
+          type: string
+        remainingCalories:
+          type: number
+        proteinDeficitG:
+          type: number
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/RecommendedFood"
+
+    RecommendedFood:
+      type: object
+      required: [food, score, why, suggestedServingG, calories, protein]
+      properties:
+        food:
+          $ref: "#/components/schemas/Food"
+        score:
+          type: number
+        why:
+          type: string
+        suggestedServingG:
+          type: number
+        calories:
+          type: number
+        protein:
+          type: number
+
+    PatternResult:
+      type: object
+      required: [insights, byHour, byMealType, daysAnalyzed]
+      properties:
+        daysAnalyzed:
+          type: integer
+        insights:
+          type: array
+          items:
+            $ref: "#/components/schemas/Insight"
+        byHour:
+          type: array
+          items:
+            $ref: "#/components/schemas/HourBucket"
+        byMealType:
+          type: array
+          items:
+            $ref: "#/components/schemas/MealTypeBucket"
+
+    Insight:
+      type: object
+      required: [title, body, severity]
+      properties:
+        title:
+          type: string
+        body:
+          type: string
+        severity:
+          type: string
+          description: "info | warn | good"
+
+    HourBucket:
+      type: object
+      required: [hour, calories, sugar]
+      properties:
+        hour:
+          type: integer
+        calories:
+          type: number
+        sugar:
+          type: number
+
+    ParseMealBody:
+      type: object
+      required: [text]
+      properties:
+        text:
+          type: string
+
+    ParseMealResult:
+      type: object
+      required: [items, totalCalories]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/ParsedMealItem"
+        totalCalories:
+          type: number
+
+    ParsedMealItem:
+      type: object
+      required: [foodName, quantityG, calories, protein, carbs, fat, matched]
+      properties:
+        foodName:
+          type: string
+        quantityG:
+          type: number
+        calories:
+          type: number
+        protein:
+          type: number
+        carbs:
+          type: number
+        fat:
+          type: number
+        matched:
+          type: boolean
+
+    ModelInfo:
+      type: object
+      required: [weights, trainedOn, iterations, finalLoss, sampleData]
+      properties:
+        weights:
+          type: object
+          required: [weight, height, age, bias, activityFactor]
+          properties:
+            weight:
+              type: number
+            height:
+              type: number
+            age:
+              type: number
+            bias:
+              type: number
+            activityFactor:
+              type: number
+        trainedOn:
+          type: integer
+        iterations:
+          type: integer
+        finalLoss:
+          type: number
+        sampleData:
+          type: array
+          items:
+            $ref: "#/components/schemas/TrainingSample"
+
+    TrainingSample:
+      type: object
+      required: [age, weightKg, heightCm, gender, activityLevel, calories]
+      properties:
+        age:
+          type: integer
+        weightKg:
+          type: number
+        heightCm:
+          type: number
+        gender:
+          type: string
+        activityLevel:
+          type: string
+        calories:
+          type: number
